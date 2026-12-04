@@ -108,20 +108,6 @@ const sendEmail = async (name, email, message) => {
       replyTo: email
     });
 
-    // Optional: Send confirmation email to the sender
-    await transporter.sendMail({
-      from: process.env.USER_EMAIL,
-      to: email,
-      subject: 'We received your message',
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2>Thank you for contacting us!</h2>
-          <p>We have received your message and will get back to you soon.</p>
-          <p>Best regards,<br>4Impact Team</p>
-        </div>
-      `
-    });
-
     return true;
   } catch (error) {
     console.error('Error sending email:', error);
