@@ -186,7 +186,7 @@ const LogoSlider = ({ logos = defaultLogos }) => {
                   <img
                     src={logo.src}
                     alt={logo.alt}
-                    className="max-w-full max-h-20 object-contain grayscale opacity-75 transition-all duration-300 group-hover:grayscale-0 group-hover:opacity-100 group-hover:scale-105"
+                    className="max-w-full max-h-20 object-contain opacity-75 transition-all duration-300 group-hover:opacity-100 group-hover:scale-105"
                     draggable="false"
                   />
                 </div>
