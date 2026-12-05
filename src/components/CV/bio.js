@@ -10,7 +10,7 @@ export default function Bio() {
             alt="Ιάσονας Κάντας"
             width={160}
             height={160}
-            className="rounded-none object-cover w-full h-full shadow-[10px_10px_0_0_#37C1DE] grayscale hover:grayscale-0 transition duration-500"
+            className="rounded-none object-cover w-full h-full shadow-[10px_10px_0_0_#37C1DE]"
           />
         </div>
         <div>

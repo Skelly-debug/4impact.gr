@@ -180,29 +180,69 @@
       linear-gradient(100deg, rgba(10,17,20,.86) 0%, rgba(10,17,20,.58) 42%, rgba(15,140,163,.42) 100%),
       linear-gradient(0deg, rgba(10,17,20,.72) 0%, rgba(10,17,20,0) 48%);
   }
-  /* Overlapping translucent blocks: the logo's own overlap motif */
+  /* Overlapping translucent blocks */
+.hero-shade::before,
+.hero-shade::after {
+  content: "";
+  position: absolute;
+  aspect-ratio: 1 / 1;
+  pointer-events: none;
+  animation-duration: 1.2s;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-fill-mode: both;
+}
+
+.hero-shade::before {
+  top: 17vh;
+  right: 5vw;
+  width: min(23vw, 330px);
+  background: var(--brand);
+  opacity: .95;
+  animation-name: squareFromLeft;
+}
+
+.hero-shade::after {
+  top: calc(17vh + min(11vw, 160px));
+  right: calc(5vw + min(12vw, 170px));
+  width: min(23vw, 330px);
+  background: var(--brand-deep);
+  mix-blend-mode: multiply;
+  opacity: .95;
+  animation-name: squareFromRight;
+  animation-delay: 0.15s;
+}
+
+/* First square: enters from the left */
+@keyframes squareFromLeft {
+  from {
+    transform: translateX(-120vw);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: .95;
+  }
+}
+
+/* Second square: enters from the right */
+@keyframes squareFromRight {
+  from {
+    transform: translateX(120vw);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: .95;
+  }
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
   .hero-shade::before,
   .hero-shade::after {
-    content: "";
-    position: absolute;
-    aspect-ratio: 1 / 1;
-    pointer-events: none;
+    animation: none;
   }
-  .hero-shade::before {
-    top: 17vh;
-    right: 5vw;
-    width: min(23vw, 330px);
-    background: var(--brand);
-    opacity: .95;
-  }
-  .hero-shade::after {
-    top: calc(17vh + min(11vw, 160px));
-    right: calc(5vw + min(12vw, 170px));
-    width: min(23vw, 330px);
-    background: var(--brand-deep);
-    mix-blend-mode: multiply;
-    opacity: .95;
-  }
+}
   /* film grain */
   .hero::after {
     content: "";

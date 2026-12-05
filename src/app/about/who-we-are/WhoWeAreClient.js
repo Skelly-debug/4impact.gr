@@ -133,7 +133,7 @@ export default function WhoWeArePage() {
               <div className="text-5xl mb-5 transform group-hover:scale-110 transition-transform duration-300 inline-block">
                 {value.icon}
               </div>
-              <h3 className="text-2xl md:text-3xl font-black tracking-tight text-white group-hover:text-ink transition-colors leading-tight">
+              <h3 className="text-2xl md:text-3xl font-black tracking-tight text-white group-hover:text-[#37C1DE] transition-colors leading-tight">
                 {value.title}
               </h3>
             </div>
