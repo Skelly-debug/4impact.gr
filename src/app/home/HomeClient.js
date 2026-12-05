@@ -3,7 +3,7 @@ import React, { useState, useEffect } from "react";
 import { ChevronRight } from "lucide-react";
 import Navbar from "@/components/NavBar/Navbar";
 import LogoSlider from "@/components/LogoSlider/LogoSlider";
-import ServicesGrid from "@/components/ServicesSection/ServicesSection";
+import ServicesSection from "@/components/ServicesSection/ServicesSection";
 import Footer from "@/components/Footer/Footer";
 import Link from "next/link";
 import { AnimatedElement } from "@/components/Animations/Animations";
@@ -116,7 +116,7 @@ export default function HomeClient() {
       </div>
 
       <div className="mt-0">
-        <ServicesGrid />
+        <ServicesSection />
       </div>
 
       <AnimatedElement animation="fade-up">
