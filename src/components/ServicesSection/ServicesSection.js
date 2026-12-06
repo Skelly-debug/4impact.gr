@@ -162,7 +162,7 @@ const ServicesSection = () => {
             {/* floating labels, repeat words already in the copy */}
             <span aria-hidden="true" className={`${labelClass} -top-5 right-8 [transform:translateZ(150px)]`}>impact</span>
             <span aria-hidden="true" className={`${labelClass} bottom-16 -left-10 [transform:translateZ(130px)]`}>αυθεντικότητα</span>
-            <span aria-hidden="true" className={`${labelClass} -bottom-6 right-10 [transform:translateZ(160px)] bg-[#37C1DE] text-ink`}>συνέπεια</span>
+            <span aria-hidden="true" className={`${labelClass} -bottom-6 right-10 [transform:translateZ(160px)]`}>συνέπεια</span>
           </div>
         </div>
       </AnimatedElement>

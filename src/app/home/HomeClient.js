@@ -97,22 +97,6 @@ export default function HomeClient({ partners = [] }) {
             </AnimatedElement>
           ))}
         </div>
-
-        {/* <AnimatedElement animation="scale-up" delay={900}>
-          <div className="text-center my-6 md:my-6">
-            <Link
-              className="inline-block bg-gradient-to-r from-cyan-500 to-cyan-700 text-white text-xl 
-              sm:text-2xl 
-              md:text-3xl font-semibold py-4 px-8 rounded-lg shadow-lg 
-              hover:from-cyan-700 
-              hover:to-cyan-800 trasition-colors duration-300
-              hover:shadow-xl transition-all duration-300 transform hover:scale-105"
-              href="/services"
-            >
-              Ελάτε να δημιουργήσουμε μαζί το impact που θα ξεχωρίσει το Brand σας!
-            </Link>
-          </div>
-        </AnimatedElement> */}
       </div>
 
       <div className="mt-0">

@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { signIn } from "next-auth/react"
-import { useRouter } from "next/navigation"
 import { Eye, EyeOff, ArrowLeft } from "lucide-react"
 
 export default function SignIn() {
@@ -11,7 +10,6 @@ export default function SignIn() {
   const [error, setError] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
-  const router = useRouter()
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -29,7 +27,8 @@ export default function SignIn() {
     if (result?.error) {
       setError("Invalid username or password.")
     } else {
-      router.push("/admin")
+      // Full page load: a client-side push can reuse a cached "not signed in" redirect.
+      window.location.assign("/admin")
     }
   }
 
