@@ -1,5 +1,16 @@
 import { NextResponse } from "next/server";
 import { sql } from "@vercel/postgres";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+
+// Reading articles is public (the blog uses it); changing them needs the admin session.
+async function requireAdmin() {
+  const session = await getServerSession(authOptions);
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  return null;
+}
 
 export async function GET() {
   try {
@@ -25,6 +36,9 @@ export async function GET() {
 }
 
 export async function POST(request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const newArticle = await request.json();
 
@@ -94,6 +108,9 @@ export async function POST(request) {
 }
 
 export async function PUT(request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const updatedArticle = await request.json();
 
@@ -142,6 +159,9 @@ export async function PUT(request) {
 }
 
 export async function DELETE(request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const { searchParams } = new URL(request.url);
     const articleId = searchParams.get("id");

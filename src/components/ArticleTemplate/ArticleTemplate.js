@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Navbar from "../NavBar/Navbar";
 import Footer from "../Footer/Footer";
+import { useArticleReadTracking } from "@/hooks/useArticleTracking";
 
 export default function ArticleTemplate({
   id,
@@ -32,6 +33,11 @@ export default function ArticleTemplate({
           minute: '2-digit'
         });
   };
+
+  // Blog analytics: records a view, and a "read" once the visitor has scrolled
+  // through most of the article and spent some time on it.
+  const articleRef = useRef(null);
+  useArticleReadTracking(id, articleRef);
 
   useEffect(() => {
     // Poll for updates every 5 seconds (optional)
@@ -76,7 +82,7 @@ export default function ArticleTemplate({
       )}
 
       {/* Article Content */}
-      <article className={`max-w-4xl mx-auto px-6 ${articleData.heroImage ? '-mt-32' : 'mt-24'} mb-16 relative z-10`}>
+      <article ref={articleRef} className={`max-w-4xl mx-auto px-6 ${articleData.heroImage ? '-mt-32' : 'mt-24'} mb-16 relative z-10`}>
         <div className="bg-white p-8 md:p-14 border-t-8 border-brand shadow-[0_30px_60px_-30px_rgba(10,17,20,0.35)]">
           {/* Title */}
           <h1 className="text-4xl md:text-6xl font-black tracking-tight mb-8 text-ink leading-[1.05]">
