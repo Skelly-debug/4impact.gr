@@ -55,7 +55,7 @@ To run this project locally, follow these steps:
     npm install
   ```
 3. **Set up environment variables**:
-  - Create a .env.local file and add your environment variables (e.g., database credentials).
+  - Copy `.env.example` to `.env.local` and fill in the values (see [Environment variables](#-environment-variables)).
 
 4. **Run the development server**:
    ```bash
@@ -63,6 +63,26 @@ To run this project locally, follow these steps:
    ```
 5. **Open your browser**:
    Visit http://localhost:3000 to view the website.
+
+---
+
+## 🔑 Environment variables
+
+Names only are listed in `.env.example`; never commit real values.
+
+| Variable | Used for |
+| --- | --- |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Admin login (`/auth`) |
+| `NEXTAUTH_SECRET` | Signs the admin session JWT |
+| `NEXTAUTH_URL` | Public site URL for NextAuth (needed outside Vercel) |
+| `POSTGRES_URL` | Postgres connection used by `@vercel/postgres` (articles, analytics) |
+| `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` | reCAPTCHA v3 site key (browser) |
+| `RECAPTCHA_SECRET_KEY` | reCAPTCHA v3 secret key (contact form verification) |
+| `USER_EMAIL`, `USER_EMAIL_APP_PASSWORD` | Gmail account and app password that send contact emails |
+| `RECIPIENT_EMAIL` | Inbox that receives contact form messages |
+| `GA_PROPERTY_ID` | Numeric GA4 property id for the admin analytics panel |
+| `GA_CLIENT_EMAIL`, `GA_PRIVATE_KEY` | GA4 service account credentials (or use the next variable) |
+| `GA_SERVICE_ACCOUNT_JSON` | Whole service-account JSON key as one string (alternative to the two above) |
 
 ---
 
