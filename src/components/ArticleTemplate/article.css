@@ -1,0 +1,65 @@
+/* Article typography. The editor leaves empty "<p><br></p>" and "<h3><br></h3>"
+   blocks between content; hide them so spacing comes from the layout, not the data. */
+
+.article-body :is(p, h1, h2, h3, h4, h5, h6):has(> br:only-child:last-child),
+.article-body :is(p, h1, h2, h3, h4, h5, h6):empty { display: none; }
+
+.article-body { font-size: 1.125rem; line-height: 1.8; }
+.article-body p { margin: 0 0 1.4em; }
+.article-body h2,
+.article-body h3 { line-height: 1.15; scroll-margin-top: 6rem; }
+.article-body h2 { margin: 2.6em 0 .8em; }
+.article-body h3 { margin: 2.2em 0 .7em; }
+.article-body h2::before {
+  content: "";
+  display: block;
+  width: 48px;
+  height: 5px;
+  margin-bottom: 1rem;
+  background: var(--brand);
+}
+.article-body ul,
+.article-body ol { margin: 0 0 1.6em; }
+.article-body li { margin: .45em 0; }
+.article-body li::marker { color: var(--brand-deep); }
+.article-body blockquote {
+  margin: 2em 0;
+  padding: .25em 0 .25em 1.5rem;
+  border-left: 6px solid var(--brand);
+  font-style: normal;
+  font-weight: 800;
+  font-size: 1.35em;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.article-body img { display: block; max-width: 100%; height: auto; margin: 2em auto; }
+.article-body a { text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+.reading-progress {
+  position: fixed;
+  top: 0; left: 0;
+  height: 4px;
+  width: 100%;
+  z-index: 60;
+  background: var(--brand);
+  transform-origin: left;
+  transform: scaleX(var(--progress, 0));
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reading-progress { transition: transform .1s linear; }
+}
+
+/* ---- Admin editor: show empty blocks (you need them to place the cursor)
+        and a placeholder while the article is empty ---- */
+.article-body.editor-surface :is(p, h1, h2, h3, h4, h5, h6):has(> br:only-child:last-child),
+.article-body.editor-surface :is(p, h1, h2, h3, h4, h5, h6):empty { display: block; }
+.editor-surface:empty::before,
+.editor-surface:has(> p:only-child > br:only-child):before {
+  content: attr(data-placeholder);
+  color: #cbd5e1;
+  pointer-events: none;
+  position: absolute;
+}
+.editor-surface { position: relative; caret-color: var(--brand-deep); }
+.editor-surface:focus { outline: none; }

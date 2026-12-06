@@ -10,7 +10,7 @@ import { AnimatedElement } from "@/components/Animations/Animations";
 import HiddenAdminButton from "@/components/HiddenAdminButton/HiddenAdminButton";
 
 
-export default function HomeClient() {
+export default function HomeClient({ partners = [] }) {
   const [showTitle, setShowTitle] = useState(false);
 
   useEffect(() => {
@@ -97,36 +97,22 @@ export default function HomeClient() {
             </AnimatedElement>
           ))}
         </div>
-
-        {/* <AnimatedElement animation="scale-up" delay={900}>
-          <div className="text-center my-6 md:my-6">
-            <Link
-              className="inline-block bg-gradient-to-r from-cyan-500 to-cyan-700 text-white text-xl 
-              sm:text-2xl 
-              md:text-3xl font-semibold py-4 px-8 rounded-lg shadow-lg 
-              hover:from-cyan-700 
-              hover:to-cyan-800 trasition-colors duration-300
-              hover:shadow-xl transition-all duration-300 transform hover:scale-105"
-              href="/services"
-            >
-              Ελάτε να δημιουργήσουμε μαζί το impact που θα ξεχωρίσει το Brand σας!
-            </Link>
-          </div>
-        </AnimatedElement> */}
       </div>
 
       <div className="mt-0">
         <ServicesSection />
       </div>
 
+      {partners.length > 0 && (
       <AnimatedElement animation="fade-up">
         <div className="py-20 md:py-28 bg-paper">
-          <h1 className="section-title wrap">
+          <h2 className="section-title wrap">
             Συνεργασίες
-          </h1>
-          <LogoSlider />
+          </h2>
+          <LogoSlider logos={partners} />
         </div>
       </AnimatedElement>
+      )}
 
       {/* Call to Action Section */}
         <AnimatedElement animation="fade-up" delay={300}>

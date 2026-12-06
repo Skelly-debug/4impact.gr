@@ -1,9 +1,9 @@
-import ArticleMonitoring from "@/components/ArticleMonitoring/ArticleMonitoring";
+import ArticlesDashboard from "@/components/Admin/ArticlesDashboard";
 
 export const metadata = {
   title: "Articles | 4Impact Admin",
 };
 
 export default function AdminArticlesPage() {
-  return <ArticleMonitoring />;
+  return <ArticlesDashboard />;
 }

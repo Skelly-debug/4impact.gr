@@ -10,6 +10,7 @@ const nextConfig = {
     async redirects() {
       return [
         { source: '/home', destination: '/', statusCode: 301 },
+        { source: '/about', destination: '/about/who-we-are', statusCode: 301 },
       ];
     },
 };
