@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { sql } from "@vercel/postgres";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { sanitizeArticleHtml } from "@/lib/sanitize-html";
 
 // Reading articles is public (the blog uses it); changing them needs the admin session.
 async function requireAdmin() {
@@ -54,7 +55,7 @@ export async function POST(request) {
       id: Date.now().toString(),
       publishedDate: new Date().toISOString(),
       title: newArticle.title,
-      content: newArticle.content,
+      content: sanitizeArticleHtml(newArticle.content),
       previewText: newArticle.previewText || "",
       author: newArticle.author || "Admin",
       imageUrl: newArticle.imageUrl || null,
@@ -125,7 +126,7 @@ export async function PUT(request) {
       UPDATE articles 
       SET 
         title = ${updatedArticle.title},
-        content = ${updatedArticle.content},
+        content = ${sanitizeArticleHtml(updatedArticle.content)},
         preview_text = ${updatedArticle.previewText || ""},
         author = ${updatedArticle.author || "Admin"},
         image_url = ${updatedArticle.imageUrl || null},
