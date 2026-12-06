@@ -1,9 +1,9 @@
-import AdminClient from "./AdminClient";
+import Dashboard from "@/components/Admin/Dashboard";
 
 export const metadata = {
-  title: "Admin Dashboard",
+  title: "Dashboard | 4Impact Admin",
 };
 
-export default function Home() {
-  return <AdminClient />;
+export default function AdminDashboardPage() {
+  return <Dashboard />;
 }
