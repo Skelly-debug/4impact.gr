@@ -9,7 +9,6 @@ import LogoSlider from "@/components/LogoSlider/LogoSlider";
 import { Users, Zap, TrendingUp, Repeat, Handshake, Globe } from "lucide-react";
 import { AnimatedElement } from "@/components/Animations/Animations";
 import ScrollIndicator from "@/components/ScrollIndicator/ScrollIndicator";
-import ImpactScene from "@/components/About/ImpactScene";
 import TiltCard from "@/components/About/TiltCard";
 import "@/components/About/about.css";
 
@@ -22,7 +21,7 @@ const VALUES = [
   { title: "Συμπερίληψη", Icon: Globe },
 ];
 
-export default function WhoWeArePage() {
+export default function WhoWeArePage({ partners = [] }) {
   const [showTitle, setShowTitle] = useState(false);
 
   useEffect(() => {
@@ -35,7 +34,7 @@ export default function WhoWeArePage() {
       <Navbar />
 
       {/* Hero */}
-      <div className="hero hero-3d">
+      <div className="hero">
         <div className="absolute w-full h-full">
           <Image
             className="hero-media"
@@ -47,7 +46,6 @@ export default function WhoWeArePage() {
           />
         </div>
         <div className="hero-shade"></div>
-        <ImpactScene />
         <div className="hero-inner">
           <div className="hero-copy">
             <h1
@@ -121,15 +119,17 @@ export default function WhoWeArePage() {
       </div>
 
       {/* Partners */}
+      {partners.length > 0 && (
       <AnimatedElement animation="fade-in" delay={300}>
         <div className="bg-paper-deep py-20 md:py-28">
           <h2 className="section-title wrap mb-8">Συνεργασίες</h2>
           <p className="wrap md:pr-[30%] text-xl text-ink/75 mb-12 leading-relaxed">
             Είμαστε περήφανοι για τις συνεργασίες που έχουμε αναπτύξει με οργανισμούς που μοιράζονται το όραμά μας για θετικό κοινωνικό αντίκτυπο.
           </p>
-          <LogoSlider />
+          <LogoSlider logos={partners} />
         </div>
       </AnimatedElement>
+      )}
 
       {/* Bio */}
       <AnimatedElement animation="fade-in" delay={300}>

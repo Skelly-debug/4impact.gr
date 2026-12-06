@@ -8,6 +8,7 @@ import {
   BarChart3,
   ExternalLink,
   FileText,
+  Handshake,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -28,7 +29,10 @@ const NAV = [
   },
   {
     section: "Content",
-    items: [{ label: "Articles", href: "/admin/articles", icon: FileText }],
+    items: [
+      { label: "Articles", href: "/admin/articles", icon: FileText },
+      { label: "Partners", href: "/admin/partners", icon: Handshake },
+    ],
   },
 ];
 
@@ -47,6 +51,10 @@ const PAGES = {
   "/admin/articles": {
     title: "Articles",
     subtitle: "Review, edit, and publish content for the 4Impact blog",
+  },
+  "/admin/partners": {
+    title: "Partners",
+    subtitle: "Logos shown in the Συνεργασίες slider on the website",
   },
 };
 

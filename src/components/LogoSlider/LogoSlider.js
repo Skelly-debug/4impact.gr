@@ -1,234 +1,75 @@
-import { useState, useEffect } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import "./logoSlider.css";
 
-const defaultLogos = [
-  {
-    src: "https://i.ibb.co/wZw2rFQs/PXSOS.jpg",
-    alt: "Paidika Xwria SOS",
-    name: "Παιδικά Χωριά SOS",
-    url: "https://sos-villages.gr/",
-  },
-  {
-    src: "https://i.ibb.co/KYbBGHF/IKBKK-1.jpg",
-    alt: "ΙΚΒΚΚ",
-    name: "ΙΚΒΚΚ",
-    url: "https://www.cvf.gr/",
-  },
-  {
-    src: "https://i.ibb.co/h1Mxbccc/OTPM.jpg",
-    alt: "Οδηγός της Πόλης μας",
-    name: "Οδηγός της Πόλης μας",
-    url: "https://www.facebook.com/odigostispolis",
-  },
-  {
-    src: "https://mindworkslab.org/wp-content/uploads/2022/11/site-logo.jpg",
-    alt: "Mindwroks Lab",
-    name: "Mindworks Lab",
-    url: "https://mindworkslab.org/",
-  },
-  {
-    src: "https://sege.gr/wp-content/uploads/2023/05/logo-1.png",
-    alt: "Σύνδεσμος Επιχειριματιών Γυναικών Ελλάδος",
-    name: "ΣΕΓΕ",
-    url: "https://sege.gr/",
+// Below this many partners a moving marquee looks sparse, so show a grid.
+const MARQUEE_MIN = 5;
+// Each copy must be wider than the screen so the loop never shows a gap.
+const MIN_ITEMS_PER_COPY = 10;
+
+function Tile({ partner, hidden }) {
+  const content = (
+    // Logos come from arbitrary hosts, so a plain <img> is used on purpose.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={partner.logoUrl} alt={hidden ? "" : partner.name} loading="lazy" draggable="false" />
+  );
+
+  if (!partner.websiteUrl) {
+    return (
+      <div className="partner-tile" title={partner.name} aria-hidden={hidden || undefined}>
+        {content}
+      </div>
+    );
   }
-];
+  return (
+    <a
+      className="partner-tile"
+      href={partner.websiteUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={partner.name}
+      aria-label={hidden ? undefined : partner.name}
+      aria-hidden={hidden || undefined}
+      tabIndex={hidden ? -1 : undefined}
+    >
+      {content}
+    </a>
+  );
+}
 
-const LogoSlider = ({ logos = defaultLogos }) => {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [isAnimating, setIsAnimating] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-  const [translateX, setTranslateX] = useState(0);
+export default function LogoSlider({ logos = [] }) {
+  if (!logos.length) return null;
 
-  // Check for mobile screen size
-  useEffect(() => {
-    const checkMobileSize = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
+  if (logos.length < MARQUEE_MIN) {
+    return (
+      <div className="w-full max-w-[1400px] mx-auto px-6 md:px-12 py-8">
+        <div className="partner-grid">
+          {logos.map((partner) => (
+            <Tile key={partner.id} partner={partner} />
+          ))}
+        </div>
+      </div>
+    );
+  }
 
-    checkMobileSize();
-    window.addEventListener("resize", checkMobileSize);
-    return () => window.removeEventListener("resize", checkMobileSize);
-  }, []);
-
-  const visibleLogos = isMobile ? 1 : 4;
-  const itemWidth = 280; // Card width (256px) + gap (24px)
-
-  // Create extended array for infinite loop effect
-  const extendedLogos = [...logos, ...logos, ...logos];
-
-  useEffect(() => {
-    // Start at the middle set
-    setCurrentIndex(logos.length);
-    setTranslateX(logos.length * itemWidth);
-  }, [logos.length, itemWidth]);
-
-  const handleNext = () => {
-    if (isAnimating) return;
-    setIsAnimating(true);
-    
-    const nextIndex = currentIndex + 1;
-    setCurrentIndex(nextIndex);
-    setTranslateX(nextIndex * itemWidth);
-    
-    // Reset to middle set after animation
-    setTimeout(() => {
-      if (nextIndex >= logos.length * 2) {
-        setCurrentIndex(logos.length);
-        setTranslateX(logos.length * itemWidth);
-      }
-      setIsAnimating(false);
-    }, 500);
-  };
-
-  const handlePrev = () => {
-    if (isAnimating) return;
-    setIsAnimating(true);
-    
-    const nextIndex = currentIndex - 1;
-    setCurrentIndex(nextIndex);
-    setTranslateX(nextIndex * itemWidth);
-    
-    // Reset to middle set after animation
-    setTimeout(() => {
-      if (nextIndex < logos.length) {
-        setCurrentIndex(logos.length * 2 - 1);
-        setTranslateX((logos.length * 2 - 1) * itemWidth);
-      }
-      setIsAnimating(false);
-    }, 500);
-  };
-
-  const showNavigation = logos.length > visibleLogos;
+  const repeats = Math.ceil(MIN_ITEMS_PER_COPY / logos.length);
+  const copy = Array.from({ length: repeats }, () => logos).flat();
+  const duration = Math.max(30, copy.length * 4);
 
   return (
-    <div className="w-full max-w-[1400px] mx-auto px-6 md:px-12 py-12">
-      {/* Header */}
-      <div className="mb-10">
-        <div className="w-full h-px bg-ink/15"></div>
-      </div>
-
-      <div className="relative">
-        {/* Navigation Buttons - Desktop Only */}
-        {showNavigation && !isMobile && (
-          <>
-            <button
-              onClick={handlePrev}
-              className="absolute -left-3 lg:-left-7 top-1/2 -translate-y-1/2 w-12 h-12 bg-ink text-white rounded-full flex items-center justify-center hover:bg-brand hover:text-ink transition-all duration-300 z-10 disabled:opacity-50 group"
-              disabled={isAnimating}
-              aria-label="Previous"
-            >
-              <ChevronLeft className="w-6 h-6 group-hover:scale-110 transition-transform" />
-            </button>
-
-            <button
-              onClick={handleNext}
-              className="absolute -right-3 lg:-right-7 top-1/2 -translate-y-1/2 w-12 h-12 bg-ink text-white rounded-full flex items-center justify-center hover:bg-brand hover:text-ink transition-all duration-300 z-10 disabled:opacity-50 group"
-              disabled={isAnimating}
-              aria-label="Next"
-            >
-              <ChevronRight className="w-6 h-6 group-hover:scale-110 transition-transform" />
-            </button>
-          </>
-        )}
-
-        {/* Slider Container */}
-        <div 
-          className={`${isMobile ? 'overflow-x-auto' : 'overflow-hidden'} py-4`}
-        >
-          <div
-            className={`
-              flex gap-6 
-              ${isMobile ? 'w-max' : logos.length < visibleLogos ? 'justify-center' : ''}
-            `}
-            style={{
-              transform: !isMobile && showNavigation ? `translateX(-${translateX}px)` : 'none',
-              transition: isAnimating ? 'transform 500ms ease-out' : 'none',
-            }}
-          >
-            {(isMobile ? logos : extendedLogos).map((logo, index) => (
-              <a
-                key={`${logo.name}-${index}`}
-                href={logo.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`
-                  flex-shrink-0 
-                  ${isMobile ? 'w-60 sm:w-64' : 'w-64'} 
-                  h-40
-                  my-4
-                  bg-white
-                  rounded-none 
-                  shadow-none
-                  hover:shadow-[0_18px_40px_-20px_rgba(10,17,20,0.45)]
-                  border
-                  border-ink/15
-                  hover:border-ink
-                  flex 
-                  flex-col 
-                  items-center 
-                  justify-center 
-                  p-6
-                  ${isMobile ? 'min-w-[240px]' : ''}
-                  transition-all 
-                  duration-300
-                  hover:-translate-y-1
-                  cursor-pointer
-                  group
-                  relative
-                  overflow-hidden
-                `}
-              >
-                {/* Subtle gradient overlay on hover */}
-                <div className="absolute inset-0 bg-gradient-to-br from-brand/0 to-brand/0 group-hover:from-brand/10 group-hover:to-brand/0 transition-all duration-300"></div>
-                
-                <div className="relative z-10 flex flex-col items-center justify-center h-full w-full">
-                  <img
-                    src={logo.src}
-                    alt={logo.alt}
-                    className="max-w-full max-h-20 object-contain opacity-75 transition-all duration-300 group-hover:opacity-100 group-hover:scale-105"
-                    draggable="false"
-                  />
-                </div>
-
-                {/* Decorative corner accent */}
-                <div className="absolute top-0 right-0 w-8 h-8 bg-brand opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              </a>
+    <div className="w-full py-8">
+      <div className="partner-marquee" style={{ "--partner-duration": `${duration}s` }}>
+        <div className="partner-track">
+          <div className="contents" data-copy="1">
+            {copy.map((partner, index) => (
+              <Tile key={`a-${partner.id}-${index}`} partner={partner} hidden={index >= logos.length} />
+            ))}
+          </div>
+          <div className="contents" data-copy="2" aria-hidden="true">
+            {copy.map((partner, index) => (
+              <Tile key={`b-${partner.id}-${index}`} partner={partner} hidden />
             ))}
           </div>
         </div>
-
-        {/* Desktop Indicators */}
-        {!isMobile && showNavigation && (
-          <div className="flex justify-center gap-2 mt-8">
-            {logos.map((_, index) => (
-              <button
-                key={index}
-                onClick={() => {
-                  if (!isAnimating) {
-                    setIsAnimating(true);
-                    const targetIndex = logos.length + index;
-                    setCurrentIndex(targetIndex);
-                    setTranslateX(targetIndex * itemWidth);
-                    setTimeout(() => setIsAnimating(false), 500);
-                  }
-                }}
-                className={`
-                  h-2 rounded-full transition-all duration-300
-                  ${
-                    currentIndex % logos.length === index
-                      ? 'w-8 bg-brand'
-                      : 'w-2 bg-ink/25 hover:bg-ink/50'
-                  }
-                `}
-                aria-label={`Go to slide ${index + 1}`}
-              />
-            ))}
-          </div>
-        )}
       </div>
     </div>
   );
-};
-
-export default LogoSlider;
+}

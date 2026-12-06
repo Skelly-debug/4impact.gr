@@ -10,7 +10,7 @@ import { AnimatedElement } from "@/components/Animations/Animations";
 import HiddenAdminButton from "@/components/HiddenAdminButton/HiddenAdminButton";
 
 
-export default function HomeClient() {
+export default function HomeClient({ partners = [] }) {
   const [showTitle, setShowTitle] = useState(false);
 
   useEffect(() => {
@@ -119,14 +119,16 @@ export default function HomeClient() {
         <ServicesSection />
       </div>
 
+      {partners.length > 0 && (
       <AnimatedElement animation="fade-up">
         <div className="py-20 md:py-28 bg-paper">
           <h1 className="section-title wrap">
             Συνεργασίες
           </h1>
-          <LogoSlider />
+          <LogoSlider logos={partners} />
         </div>
       </AnimatedElement>
+      )}
 
       {/* Call to Action Section */}
         <AnimatedElement animation="fade-up" delay={300}>
