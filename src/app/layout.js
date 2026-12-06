@@ -1,7 +1,7 @@
 import "./globals.css";
 import GoogleAnalytics from "@/components/GoogleAnalytics/GoogleAnalytics";
 
-import { SITE_URL, SITE_NAME, SITE_DESCRIPTION } from "@/lib/site";
+import { SITE_URL, SITE_NAME, SITE_DESCRIPTION, DEFAULT_OG_IMAGE } from "@/lib/site";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
@@ -15,8 +15,9 @@ export const metadata = {
     siteName: SITE_NAME,
     title: "4Impact Communications",
     description: SITE_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
   },
-  twitter: { card: "summary_large_image" },
+  twitter: { card: "summary_large_image", images: [DEFAULT_OG_IMAGE.url] },
   icons: {
     icon: "/favicon.ico"
   }
