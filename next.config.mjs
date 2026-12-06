@@ -7,6 +7,11 @@ const nextConfig = {
     images: {
         domains: ['placehold.co'],
       },
+    async redirects() {
+      return [
+        { source: '/home', destination: '/', statusCode: 301 },
+      ];
+    },
 };
 
 export default nextConfig;

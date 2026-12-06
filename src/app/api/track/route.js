@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { EVENT_TYPES, recordEvent } from "@/lib/analytics-db";
+import { getClientIp, hit } from "@/lib/rate-limit";
 
 // Public endpoint used by the blog to report article clicks / views / reads.
 // It stores no personal data: just the article id, the event type, and (for
@@ -11,23 +12,9 @@ const BOT_PATTERN =
   /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|monitor|uptime|curl|wget|python-requests/i;
 
 // Light in-memory throttle per IP (best effort on serverless).
-const WINDOW_MS = 60 * 1000;
-const MAX_EVENTS_PER_WINDOW = 60;
-const hits = new Map();
-
-function allowed(ip) {
-  const now = Date.now();
-  if (hits.size > 5000) {
-    for (const [key, entry] of hits) if (now - entry.start > WINDOW_MS) hits.delete(key);
-  }
-  const entry = hits.get(ip);
-  if (!entry || now - entry.start > WINDOW_MS) {
-    hits.set(ip, { start: now, count: 1 });
-    return true;
-  }
-  entry.count += 1;
-  return entry.count <= MAX_EVENTS_PER_WINDOW;
-}
+const LIMIT = { limit: 60, windowMs: 60 * 1000 };
+const ARTICLE_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+const MAX_BODY_BYTES = 1024;
 
 const noContent = () => new NextResponse(null, { status: 204 });
 
@@ -49,16 +36,21 @@ export async function POST(request) {
       }
     }
 
-    const ip = (request.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim();
-    if (!allowed(ip)) {
+    const ip = getClientIp(request.headers);
+    if (!hit(`track:${ip}`, LIMIT)) {
       return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    }
+
+    const declaredLength = Number(request.headers.get("content-length") || 0);
+    if (declaredLength > MAX_BODY_BYTES) {
+      return NextResponse.json({ error: "Payload too large" }, { status: 413 });
     }
 
     const body = await request.json().catch(() => null);
     const articleId = typeof body?.articleId === "string" ? body.articleId.trim() : "";
     const type = body?.type;
 
-    if (!articleId || articleId.length > 64 || !EVENT_TYPES.includes(type)) {
+    if (!ARTICLE_ID_RE.test(articleId) || !EVENT_TYPES.includes(type)) {
       return NextResponse.json({ error: "Invalid event" }, { status: 400 });
     }
 
