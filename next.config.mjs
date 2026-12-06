@@ -9,7 +9,7 @@ const nextConfig = {
       },
     async redirects() {
       return [
-        { source: '/home', destination: '/', permanent: true },
+        { source: '/home', destination: '/', statusCode: 301 },
       ];
     },
 };

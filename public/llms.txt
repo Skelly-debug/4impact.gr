@@ -4,7 +4,7 @@
 
 ## Υπηρεσίες
 
-- [Όλες οι υπηρεσίες](https://www.4impact.gr/services)
+- [Υπηρεσίες](https://www.4impact.gr/services)
 - [Στρατηγική επικοινωνίας με πραγματικό Αντίκτυπο](https://www.4impact.gr/services/service1)
 - [Στρατηγικός σχεδιασμός και παραγωγή περιεχομένου](https://www.4impact.gr/services/service2)
 - [Σχέσεις με ΜΜΕ](https://www.4impact.gr/services/service3)
