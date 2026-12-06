@@ -14,6 +14,7 @@ export default function ArticleTemplate({
   publishedDate,
   heroImage,
   author,
+  tags = [],
 }) {
   const [articleData, setArticleData] = useState({
     title,
@@ -21,6 +22,7 @@ export default function ArticleTemplate({
     publishedDate,
     heroImage,
     author,
+    tags,
   });
 
   const formatDate = (date) => {
@@ -75,6 +77,7 @@ export default function ArticleTemplate({
             publishedDate: updatedArticle.publishedDate,
             heroImage: updatedArticle.heroImage,
             author: updatedArticle.author,
+            tags: updatedArticle.tags || [],
           });
         }
       } catch (error) {
@@ -118,6 +121,20 @@ export default function ArticleTemplate({
           <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight leading-[1.08] text-balance">
             {prettyTitle(articleData.title)}
           </h1>
+          {articleData.tags?.length > 0 && (
+            <ul className="mt-6 flex flex-wrap gap-2" aria-label="Tags">
+              {articleData.tags.map((tag) => (
+                <li key={tag}>
+                  <a
+                    href={`/blog?tag=${encodeURIComponent(tag)}`}
+                    className="inline-block border border-white/40 px-3 py-1 text-sm font-bold text-white hover:bg-brand hover:border-brand hover:text-ink transition-colors"
+                  >
+                    {tag}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
           <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-1 text-white/80">
             <span className="font-bold text-white">{articleData.author}</span>
             <span className="text-brand">•</span>

@@ -1,19 +1,38 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Navbar from "@/components/NavBar/Navbar";
 import Link from "next/link";
 import Footer from "@/components/Footer/Footer";
 import ScrollIndicator from "@/components/ScrollIndicator/ScrollIndicator";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Search, X } from "lucide-react";
 import { useArticleTracker } from "@/hooks/useArticleTracking";
 import { prettyTitle } from "@/lib/typography";
+import { foldText } from "@/lib/tags";
 
 function BlogClient() {
   const [showTitle, setShowTitle] = useState(false);
   const [articles, setArticles] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const { track } = useArticleTracker();
+  const [query, setQuery] = useState("");
+  const [activeTag, setActiveTag] = useState("");
+
+  // Start from a shared link such as /blog?tag=PR or /blog?q=...
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setActiveTag(params.get("tag") || "");
+    setQuery(params.get("q") || "");
+  }, []);
+
+  // Keep the address bar in step so a filtered view can be shared.
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (activeTag) params.set("tag", activeTag);
+    if (query.trim()) params.set("q", query.trim());
+    const qs = params.toString();
+    window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
+  }, [activeTag, query]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -49,11 +68,57 @@ function BlogClient() {
     });
   };
 
-  // Helper function to strip HTML tags and get plain text
-  const stripHtml = (html) => {
-    const tmp = document.createElement("DIV");
-    tmp.innerHTML = html;
-    return tmp.textContent || tmp.innerText || "";
+  // Plain text of an HTML string (parsed in an inert document, so nothing runs).
+  const stripHtml = (html) =>
+    new DOMParser().parseFromString(html || "", "text/html").body.textContent || "";
+
+  // One searchable, accent-insensitive string per article.
+  const indexed = useMemo(
+    () =>
+      articles.map((article) => ({
+        article,
+        text: foldText(
+          [
+            article.title,
+            article.previewText,
+            stripHtml(article.content),
+            article.author,
+            (article.tags || []).join(" "),
+          ].join(" ")
+        ),
+      })),
+    [articles]
+  );
+
+  // Tags with how many articles use them, most used first.
+  const tagCounts = useMemo(() => {
+    const counts = new Map();
+    for (const { tags = [] } of articles) {
+      for (const tag of tags) {
+        const key = foldText(tag);
+        const entry = counts.get(key) || { tag, count: 0 };
+        entry.count += 1;
+        counts.set(key, entry);
+      }
+    }
+    return [...counts.values()].sort((x, y) => y.count - x.count || x.tag.localeCompare(y.tag, "el"));
+  }, [articles]);
+
+  const visible = useMemo(() => {
+    const words = foldText(query).split(/\s+/).filter(Boolean);
+    const tagKey = foldText(activeTag);
+    return indexed
+      .filter(({ article, text }) => {
+        if (tagKey && !(article.tags || []).some((tag) => foldText(tag) === tagKey)) return false;
+        return words.every((word) => text.includes(word));
+      })
+      .map(({ article }) => article);
+  }, [indexed, query, activeTag]);
+
+  const isFiltering = Boolean(query.trim() || activeTag);
+  const resetFilters = () => {
+    setQuery("");
+    setActiveTag("");
   };
 
   return (
@@ -82,15 +147,88 @@ function BlogClient() {
       </div>
       <ScrollIndicator />
 
-      <div className="wrap py-20 md:py-28 text-ink">
+      <div className="wrap py-16 md:py-24 text-ink">
+        {!isLoading && articles.length > 0 && (
+          <div className="mb-10 space-y-5">
+            <div className="relative max-w-2xl">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-ink/45 pointer-events-none" aria-hidden="true" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Αναζήτηση στο blog…"
+                aria-label="Αναζήτηση στο blog"
+                className="w-full bg-white border border-ink/20 focus:border-ink focus:outline-none focus:shadow-[6px_6px_0_0_#37C1DE] transition-shadow pl-12 pr-12 py-3.5 text-lg placeholder:text-ink/40"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery("")}
+                  aria-label="Καθαρισμός αναζήτησης"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-ink/50 hover:text-ink"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              )}
+            </div>
+
+            {tagCounts.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Tags">
+                <button
+                  type="button"
+                  onClick={() => setActiveTag("")}
+                  aria-pressed={!activeTag}
+                  className={`px-3.5 py-1.5 text-sm font-bold border transition-colors ${
+                    !activeTag ? "bg-ink text-white border-ink" : "bg-white text-ink/75 border-ink/20 hover:border-ink"
+                  }`}
+                >
+                  Όλα
+                </button>
+                {tagCounts.map(({ tag, count }) => {
+                  const active = foldText(tag) === foldText(activeTag);
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => setActiveTag(active ? "" : tag)}
+                      aria-pressed={active}
+                      className={`px-3.5 py-1.5 text-sm font-bold border transition-colors ${
+                        active ? "bg-brand text-ink border-brand" : "bg-white text-ink/75 border-ink/20 hover:border-ink"
+                      }`}
+                    >
+                      {tag} <span className="opacity-50 font-medium">{count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {isFiltering && (
+              <p className="text-sm text-ink/60" aria-live="polite">
+                {visible.length} {visible.length === 1 ? "άρθρο" : "άρθρα"}
+                <button type="button" onClick={resetFilters} className="ml-3 font-bold text-brand-deep hover:underline">
+                  Καθαρισμός
+                </button>
+              </p>
+            )}
+          </div>
+        )}
+
         {isLoading ? (
           <div className="text-center text-xl py-20">Loading articles...</div>
         ) : articles.length === 0 ? (
           <div className="text-center text-xl py-20">No articles found</div>
+        ) : visible.length === 0 ? (
+          <div className="text-center py-20">
+            <p className="text-2xl font-black tracking-tight mb-4">Δεν βρέθηκαν άρθρα</p>
+            <button type="button" onClick={resetFilters} className="btn btn-ink">
+              Καθαρισμός
+            </button>
+          </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {articles.map((article, index) => {
-              const featured = index === 0;
+            {visible.map((article, index) => {
+              const featured = index === 0 && !isFiltering;
               const summary = (
                 article.previewText || `${stripHtml(article.content).substring(0, 150)}...`
               );
@@ -138,6 +276,15 @@ function BlogClient() {
                     <p className={`text-ink/70 leading-relaxed ${featured ? "text-lg md:text-xl line-clamp-4" : "line-clamp-3"}`}>
                       {summary}
                     </p>
+                    {article.tags?.length > 0 && (
+                      <ul className="mt-5 flex flex-wrap gap-1.5" aria-label="Tags">
+                        {article.tags.slice(0, 4).map((tag) => (
+                          <li key={tag} className="border border-ink/20 px-2.5 py-0.5 text-xs font-bold text-ink/70">
+                            {tag}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     <div className="mt-auto pt-6 flex items-center justify-between text-sm">
                       <span className="font-bold text-ink/70">{article.author}</span>
                       <span className="w-10 h-10 flex items-center justify-center bg-ink text-white group-hover:bg-brand group-hover:text-ink transition-colors">

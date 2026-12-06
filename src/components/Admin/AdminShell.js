@@ -98,7 +98,7 @@ function SidebarContent({ pathname, session, onNavigate }) {
               <NavLink
                 key={item.href}
                 item={item}
-                active={pathname === item.href}
+                active={item.href === "/admin" ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`)}
                 onNavigate={onNavigate}
               />
             ))}
@@ -186,7 +186,11 @@ export default function AdminShell({ children }) {
     );
   }
 
-  const page = PAGES[pathname] || PAGES["/admin"];
+  const page =
+    PAGES[pathname] ||
+    (pathname.startsWith("/admin/articles/")
+      ? { title: "Article editor", subtitle: "Write, format and publish" }
+      : PAGES["/admin"]);
 
   return (
     <AdminThemeContext.Provider value={{ dark, toggle: toggleTheme }}>
