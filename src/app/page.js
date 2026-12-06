@@ -2,7 +2,7 @@ import HomeClient from "./home/HomeClient";
 import { listPartners } from "@/lib/partners-db";
 
 export const metadata = {
-  title: "Αρχική",
+  title: { absolute: "4Impact Communications | Στρατηγική επικοινωνία" },
 };
 
 // Rebuilt at most hourly; saving in the admin Partners tab refreshes it at once.

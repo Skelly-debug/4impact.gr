@@ -106,9 +106,9 @@ export default function HomeClient({ partners = [] }) {
       {partners.length > 0 && (
       <AnimatedElement animation="fade-up">
         <div className="py-20 md:py-28 bg-paper">
-          <h1 className="section-title wrap">
+          <h2 className="section-title wrap">
             Συνεργασίες
-          </h1>
+          </h2>
           <LogoSlider logos={partners} />
         </div>
       </AnimatedElement>
