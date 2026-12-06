@@ -14,6 +14,7 @@ import {
   Heading3,
   ImageOff,
   ImagePlus,
+  Upload,
   Italic,
   Link2,
   List,
@@ -32,6 +33,9 @@ import {
   X,
 } from "lucide-react";
 import { Card, CardHeader, ErrorNotice, Spinner, cx } from "./ui";
+import ImageDrop from "./ImageDrop";
+import { BubbleBar, ContextMenu } from "./EditorFloating";
+import { uploadImage, validateImageFile } from "@/lib/upload-image";
 import { MAX_TAGS, cleanTag, foldText, normalizeTags } from "@/lib/tags";
 import { prettyTitle } from "@/lib/typography";
 import "@/components/ArticleTemplate/article.css";
@@ -141,24 +145,6 @@ function Thumb({ src, className }) {
   return <img src={src} alt="" onError={() => setFailed(true)} className={cx("object-cover", className)} />;
 }
 
-function ImageField({ label, value, onChange, hint }) {
-  return (
-    <div>
-      <Label hint={hint}>{label}</Label>
-      <div className="flex gap-3 items-start">
-        <Thumb src={value} className="w-20 h-14 rounded-md border border-slate-200 dark:border-white/10 flex-shrink-0" />
-        <input
-          type="url"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="https://…"
-          className={inputClass}
-        />
-      </div>
-    </div>
-  );
-}
-
 function TagInput({ tags, onChange, suggestions }) {
   const [draft, setDraft] = useState("");
 
@@ -234,12 +220,16 @@ function TagInput({ tags, onChange, suggestions }) {
   );
 }
 
-function Popover({ title, onClose, children }) {
+function Popover({ title, onClose, pos, children }) {
+  // Fixed to the screen so it can sit next to the selection or the pointer.
+  const left = Math.max(12, Math.min(pos.left, window.innerWidth - 400));
+  const top = Math.max(12, Math.min(pos.top, window.innerHeight - 280));
   return (
     <div
       role="dialog"
       aria-label={title}
-      className="absolute left-3 right-3 sm:right-auto sm:w-96 top-full mt-2 z-30 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#111C2E] shadow-xl p-4"
+      style={{ position: "fixed", left, top }}
+      className="z-[60] w-[24rem] max-w-[calc(100vw-1.5rem)] rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#111C2E] shadow-2xl p-4"
     >
       <div className="flex items-center justify-between mb-3">
         <p className="text-sm font-semibold text-slate-700 dark:text-slate-100">{title}</p>
@@ -277,7 +267,14 @@ export default function ArticleEditor({ articleId = null }) {
   const [toast, setToast] = useState(null);
   const [stats, setStats] = useState({ words: 0 });
   const [active, setActive] = useState({});
-  const [panel, setPanel] = useState(null); // "link" | "image" | null
+  const [panel, setPanel] = useState(null); // "link" | "image" | "alt" | null
+  const [panelPos, setPanelPos] = useState({ left: 300, top: 160 });
+  const [altForm, setAltForm] = useState({ alt: "", el: null });
+  const [bubble, setBubble] = useState(null);
+  const [menu, setMenu] = useState(null);
+  const [uploading, setUploading] = useState(0);
+  const [dragOver, setDragOver] = useState(false);
+  const [imageOver, setImageOver] = useState(false);
   const [linkForm, setLinkForm] = useState({ url: "", inLink: false });
   const [imageForm, setImageForm] = useState({ url: "", alt: "" });
   const [draftOffer, setDraftOffer] = useState(null);
@@ -288,11 +285,16 @@ export default function ArticleEditor({ articleId = null }) {
   const titleRef = useRef(null);
   const initialHtml = useRef("");
   const savedRange = useRef(null);
+  const toolbarRef = useRef(null);
+  const imageFileRef = useRef(null);
+  const mouseDown = useRef(false);
+  const overlayOpen = useRef(false);
   const timers = useRef({});
   const latest = useRef({});
 
   const isEditing = Boolean(currentId);
   latest.current = { fields, currentId };
+  overlayOpen.current = Boolean(panel || menu);
 
   /* ── loading ── */
 
@@ -489,12 +491,24 @@ export default function ArticleEditor({ articleId = null }) {
     }
   };
 
-  const openLink = () => {
+  const toolbarAnchor = () => {
+    const box = toolbarRef.current?.getBoundingClientRect();
+    return { left: (box?.left ?? 300) + 12, top: (box?.bottom ?? 160) + 8 };
+  };
+
+  const openPanel = (kind, anchor) => {
     rememberSelection();
+    setBubble(null);
+    setMenu(null);
+    setPanelPos(anchor || toolbarAnchor());
+    setPanel(kind);
+  };
+
+  const openLink = (anchor) => {
     const sel = window.getSelection();
-    const anchor = sel?.anchorNode?.parentElement?.closest?.("a");
-    setLinkForm({ url: anchor?.getAttribute("href") || "", inLink: Boolean(anchor) });
-    setPanel("link");
+    const found = sel?.anchorNode?.parentElement?.closest?.("a");
+    setLinkForm({ url: found?.getAttribute("href") || "", inLink: Boolean(found) });
+    openPanel("link", anchor);
   };
 
   const applyLink = (event) => {
@@ -528,23 +542,198 @@ export default function ArticleEditor({ articleId = null }) {
     onEditorInput();
   };
 
-  const openImage = () => {
-    rememberSelection();
+  const openImage = (anchor) => {
     setImageForm({ url: "", alt: "" });
-    setPanel("image");
+    openPanel("image", anchor);
+  };
+
+  const insertImage = (url, alt = "") => {
+    restoreSelection();
+    document.execCommand("insertHTML", false, `<img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}"><p><br></p>`);
+    onEditorInput();
+  };
+
+  // Uploads one or more picked / dropped / pasted pictures and puts them in the text.
+  const uploadAndInsert = async (files) => {
+    const list = [...files].filter((f) => f.type.startsWith("image/"));
+    if (!list.length) return;
+    setPanel(null);
+    for (const file of list) {
+      setUploading((n) => n + 1);
+      try {
+        insertImage(await uploadImage(file), imageForm.alt.trim());
+      } catch (error) {
+        flash("error", error.message);
+      } finally {
+        setUploading((n) => n - 1);
+      }
+    }
   };
 
   const applyImage = (event) => {
     event.preventDefault();
     const url = normalizeUrl(imageForm.url);
     if (!url) {
-      flash("error", "Enter the image link, for example https://example.com/photo.jpg");
+      flash("error", "Choose a picture, or paste its link, for example https://example.com/photo.jpg");
       return;
     }
-    restoreSelection();
-    document.execCommand("insertHTML", false, `<img src="${escapeHtml(url)}" alt="${escapeHtml(imageForm.alt.trim())}">`);
+    setPanel(null);
+    insertImage(url, imageForm.alt.trim());
+  };
+
+  const openAlt = (img, anchor) => {
+    setAltForm({ alt: img.getAttribute("alt") || "", el: img });
+    openPanel("alt", anchor);
+  };
+
+  const applyAlt = (event) => {
+    event.preventDefault();
+    altForm.el?.setAttribute("alt", altForm.alt.trim());
     setPanel(null);
     onEditorInput();
+  };
+
+  const selectNode = (node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    savedRange.current = range.cloneRange();
+  };
+
+  // One entry point for the toolbar, the floating bar and the right-click menu.
+  const runAction = (key, ctx = {}) => {
+    const anchor = ctx.anchor;
+    switch (key) {
+      case "bold": return exec("bold");
+      case "italic": return exec("italic");
+      case "underline": return exec("underline");
+      case "strike": return exec("strikeThrough");
+      case "h2": return block("h2");
+      case "h3": return block("h3");
+      case "p": return exec("formatBlock", "p");
+      case "quote": return block("blockquote");
+      case "ul": return exec("insertUnorderedList");
+      case "ol": return exec("insertOrderedList");
+      case "link": return openLink(anchor);
+      case "image": return openImage(anchor);
+      case "clear": exec("removeFormat"); return exec("formatBlock", "p");
+      case "undo": return exec("undo");
+      case "redo": return exec("redo");
+      case "cut": return exec("cut");
+      case "copy": return exec("copy");
+      case "alt": return ctx.img && openAlt(ctx.img, anchor);
+      case "removeImage":
+        ctx.img?.remove();
+        return onEditorInput();
+      case "openLink":
+        return ctx.link && window.open(ctx.link.href, "_blank", "noopener,noreferrer");
+      case "editLink":
+        if (ctx.link) selectNode(ctx.link);
+        return openLink(anchor);
+      case "unlink":
+        if (ctx.link) selectNode(ctx.link);
+        return exec("unlink");
+      default:
+        return undefined;
+    }
+  };
+
+  /* ── floating bar on highlight + right-click menu ── */
+
+  const updateBubble = useCallback(() => {
+    const sel = window.getSelection();
+    const el = editorRef.current;
+    if (
+      !el || !sel || !sel.rangeCount || sel.isCollapsed || mouseDown.current || overlayOpen.current ||
+      !el.contains(sel.anchorNode) || !el.contains(sel.focusNode) || !sel.toString().trim()
+    ) {
+      setBubble(null);
+      return;
+    }
+    const rect = sel.getRangeAt(0).getBoundingClientRect();
+    if (!rect.width && !rect.height) {
+      setBubble(null);
+      return;
+    }
+    setBubble({ x: rect.left + rect.width / 2, top: rect.top, bottom: rect.bottom, above: rect.top > 80 });
+  }, []);
+
+  useEffect(() => {
+    let frame = 0;
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(updateBubble);
+    };
+    const up = () => {
+      if (!mouseDown.current) return;
+      mouseDown.current = false;
+      schedule();
+    };
+    document.addEventListener("selectionchange", schedule);
+    window.addEventListener("scroll", schedule, true);
+    window.addEventListener("resize", schedule);
+    window.addEventListener("mouseup", up);
+    return () => {
+      document.removeEventListener("selectionchange", schedule);
+      window.removeEventListener("scroll", schedule, true);
+      window.removeEventListener("resize", schedule);
+      window.removeEventListener("mouseup", up);
+      cancelAnimationFrame(frame);
+    };
+  }, [updateBubble]);
+
+  const onContextMenu = (event) => {
+    if (event.shiftKey) return; // Shift + right-click keeps the browser menu (spell-check)
+    event.preventDefault();
+    const img = event.target.closest?.("img") || null;
+    const link = event.target.closest?.("a") || null;
+    rememberSelection();
+    setBubble(null);
+    setPanel(null);
+    const sel = window.getSelection();
+    setMenu({ x: event.clientX, y: event.clientY, img, link, hasSelection: Boolean(sel && !sel.isCollapsed) });
+  };
+
+  const closeMenu = useCallback(() => setMenu(null), []);
+
+  // Menu items open their panel next to where the menu was.
+  const fromMenu = (key) => {
+    const ctx = { img: menu?.img, link: menu?.link, anchor: menu ? { left: menu.x, top: menu.y } : undefined };
+    restoreSelection();
+    runAction(key, ctx);
+  };
+
+  const fromBubble = (key) => {
+    const anchor = bubble ? { left: bubble.x - 190, top: bubble.bottom + 10 } : undefined;
+    runAction(key, { anchor });
+  };
+
+  const onDragOver = (event) => {
+    if (![...(event.dataTransfer?.types || [])].includes("Files")) return;
+    event.preventDefault();
+    setDragOver(true);
+  };
+
+  const onDrop = (event) => {
+    setDragOver(false);
+    const files = [...(event.dataTransfer?.files || [])].filter((f) => f.type.startsWith("image/"));
+    if (!files.length) return;
+    event.preventDefault();
+    // Put the picture where it was dropped.
+    let range = null;
+    if (document.caretRangeFromPoint) range = document.caretRangeFromPoint(event.clientX, event.clientY);
+    else if (document.caretPositionFromPoint) {
+      const where = document.caretPositionFromPoint(event.clientX, event.clientY);
+      if (where) {
+        range = document.createRange();
+        range.setStart(where.offsetNode, where.offset);
+        range.collapse(true);
+      }
+    }
+    if (range && editorRef.current?.contains(range.commonAncestorContainer)) savedRange.current = range;
+    uploadAndInsert(files);
   };
 
   // Paste: keep structure (headings, lists, links, bold…) and drop everything
@@ -552,11 +741,22 @@ export default function ArticleEditor({ articleId = null }) {
   const onPaste = (event) => {
     const clip = event.clipboardData;
     if (!clip) return;
+    const pictures = [...(clip.files || [])].filter((f) => f.type.startsWith("image/"));
+    if (pictures.length && !clip.getData("text/html")) {
+      event.preventDefault();
+      rememberSelection();
+      uploadAndInsert(pictures);
+      return;
+    }
     event.preventDefault();
     const html = clip.getData("text/html");
     if (html) {
       const clean = DOMPurify.sanitize(html, PASTE_CONFIG);
       const doc = new DOMParser().parseFromString(clean, "text/html");
+      // Pictures copied from other apps point to files on that computer; drop them.
+      doc.body.querySelectorAll("img").forEach((img) => {
+        if (!/^(https?:\/\/|\/(?!\/))/i.test(img.getAttribute("src") || "")) img.remove();
+      });
       doc.body.querySelectorAll("p, h1, h2, h3, h4, li").forEach((n) => {
         if (!n.textContent.trim() && !n.querySelector("img")) n.remove();
       });
@@ -717,6 +917,7 @@ export default function ArticleEditor({ articleId = null }) {
     : isEditing
     ? "All changes saved"
     : "New article";
+  const statusText = uploading > 0 ? `Uploading ${uploading > 1 ? `${uploading} images` : "image"}…` : status;
 
   return (
     <div className="max-w-[1250px] mx-auto">
@@ -748,7 +949,7 @@ export default function ArticleEditor({ articleId = null }) {
 
           <span className="text-xs text-slate-400 tabular-nums" aria-live="polite">
             <span className={cx("inline-block w-2 h-2 rounded-full mr-1.5", dirty ? "bg-amber-400" : "bg-emerald-400")} />
-            {status} · {stats.words} words · {minutes} min read
+            {statusText} · {stats.words} words · {minutes} min read
           </span>
 
           <div className="ml-auto flex items-center gap-2">
@@ -800,6 +1001,7 @@ export default function ArticleEditor({ articleId = null }) {
         {mode === "write" && (
           <div className="relative mt-3">
             <div
+              ref={toolbarRef}
               role="toolbar"
               aria-label="Formatting"
               className="flex flex-wrap items-center gap-0.5 px-2 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#111C2E] shadow-sm"
@@ -817,62 +1019,14 @@ export default function ArticleEditor({ articleId = null }) {
               <ToolButton label="Bulleted list" active={active.ul} onClick={() => exec("insertUnorderedList")}><List className="h-4 w-4" /></ToolButton>
               <ToolButton label="Numbered list" active={active.ol} onClick={() => exec("insertOrderedList")}><ListOrdered className="h-4 w-4" /></ToolButton>
               <Divider />
-              <ToolButton label="Link (Ctrl+K)" onClick={openLink}><Link2 className="h-4 w-4" /></ToolButton>
-              <ToolButton label="Insert image" onClick={openImage}><ImagePlus className="h-4 w-4" /></ToolButton>
+              <ToolButton label="Link (Ctrl+K)" onClick={() => openLink()}><Link2 className="h-4 w-4" /></ToolButton>
+              <ToolButton label="Insert image" onClick={() => openImage()}><ImagePlus className="h-4 w-4" /></ToolButton>
               <Divider />
               <ToolButton label="Clear formatting" onClick={() => { exec("removeFormat"); exec("formatBlock", "p"); }}><Eraser className="h-4 w-4" /></ToolButton>
               <ToolButton label="Undo (Ctrl+Z)" onClick={() => exec("undo")}><Undo2 className="h-4 w-4" /></ToolButton>
               <ToolButton label="Redo (Ctrl+Y)" onClick={() => exec("redo")}><Redo2 className="h-4 w-4" /></ToolButton>
             </div>
 
-            {panel === "link" && (
-              <Popover title="Link" onClose={() => setPanel(null)}>
-                <form onSubmit={applyLink} className="space-y-3">
-                  <input
-                    autoFocus
-                    value={linkForm.url}
-                    onChange={(e) => setLinkForm({ ...linkForm, url: e.target.value })}
-                    placeholder="https://example.com"
-                    className={inputClass}
-                  />
-                  <div className="flex items-center gap-2">
-                    <button type="submit" className="px-3.5 py-2 rounded-lg bg-[#1A9EDB] text-white text-xs font-semibold hover:bg-[#1589c4]">
-                      Apply link
-                    </button>
-                    {linkForm.inLink && (
-                      <button type="button" onClick={removeLink} className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-semibold text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10">
-                        Remove link
-                      </button>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-slate-400">Select some text first to turn it into a link.</p>
-                </form>
-              </Popover>
-            )}
-
-            {panel === "image" && (
-              <Popover title="Insert image" onClose={() => setPanel(null)}>
-                <form onSubmit={applyImage} className="space-y-3">
-                  <input
-                    autoFocus
-                    value={imageForm.url}
-                    onChange={(e) => setImageForm({ ...imageForm, url: e.target.value })}
-                    placeholder="https://example.com/photo.jpg"
-                    className={inputClass}
-                  />
-                  <input
-                    value={imageForm.alt}
-                    onChange={(e) => setImageForm({ ...imageForm, alt: e.target.value })}
-                    placeholder="Describe the image (helps accessibility and search)"
-                    className={inputClass}
-                  />
-                  {imageForm.url && <Thumb src={normalizeUrl(imageForm.url) || ""} className="h-24 w-full rounded-md border border-slate-200 dark:border-white/10" />}
-                  <button type="submit" className="px-3.5 py-2 rounded-lg bg-[#1A9EDB] text-white text-xs font-semibold hover:bg-[#1589c4]">
-                    Insert image
-                  </button>
-                </form>
-              </Popover>
-            )}
           </div>
         )}
       </div>
@@ -895,7 +1049,22 @@ export default function ArticleEditor({ articleId = null }) {
       <div className="mt-5 grid lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
         {/* ── main column ── */}
         {mode === "write" ? (
-          <section className="bg-white text-ink border border-slate-200 dark:border-white/10 rounded-xl shadow-sm px-6 sm:px-10 py-8">
+          <section
+            onDragOver={onDragOver}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={onDrop}
+            className={cx(
+              "relative bg-white text-ink border rounded-xl shadow-sm px-6 sm:px-10 py-8 transition-shadow",
+              dragOver ? "border-[#1A9EDB] ring-4 ring-[#1A9EDB]/20" : "border-slate-200 dark:border-white/10"
+            )}
+          >
+            {dragOver && (
+              <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-white/80">
+                <p className="inline-flex items-center gap-2 text-sm font-semibold text-[#1A9EDB]">
+                  <Upload className="h-5 w-5" /> Drop the picture to add it to the article
+                </p>
+              </div>
+            )}
             <textarea
               ref={titleRef}
               value={fields.title}
@@ -943,6 +1112,11 @@ export default function ArticleEditor({ articleId = null }) {
                 data-placeholder="Start writing…"
                 onInput={onEditorInput}
                 onPaste={onPaste}
+                onContextMenu={onContextMenu}
+                onMouseDown={() => {
+                  mouseDown.current = true;
+                  setMenu(null);
+                }}
                 onBlur={() => setActive({})}
                 className="article-body editor-surface prose prose-lg max-w-none min-h-[420px] text-ink/85 prose-headings:text-ink prose-headings:font-black prose-headings:tracking-tight prose-a:text-brand-deep prose-strong:text-ink focus:outline-none"
               />
@@ -1012,10 +1186,10 @@ export default function ArticleEditor({ articleId = null }) {
           </Card>
 
           <Card>
-            <CardHeader title="Images" subtitle="Paste an image link" />
+            <CardHeader title="Images" subtitle="Drop a picture or click to upload" />
             <div className="p-5 space-y-4">
-              <ImageField label="Hero image" hint="top of the article" value={fields.heroImage} onChange={(v) => setField("heroImage", v)} />
-              <ImageField label="Thumbnail" hint="blog list card" value={fields.thumbnail} onChange={(v) => setField("thumbnail", v)} />
+              <ImageDrop label="Hero image" hint="top of the article" value={fields.heroImage} onChange={(v) => setField("heroImage", v)} onError={(m) => flash("error", m)} />
+              <ImageDrop label="Thumbnail" hint="blog list card" value={fields.thumbnail} onChange={(v) => setField("thumbnail", v)} onError={(m) => flash("error", m)} />
             </div>
           </Card>
 
@@ -1052,6 +1226,117 @@ export default function ArticleEditor({ articleId = null }) {
           </Card>
         </aside>
       </div>
+
+      {/* Floating bar, right-click menu and panels live here (not inside the blurred
+          sticky bar), so "fixed" positions are relative to the screen. */}
+      <BubbleBar pos={mode === "write" ? bubble : null} active={active} onAction={fromBubble} />
+      {menu && mode === "write" && <ContextMenu menu={menu} active={active} onAction={fromMenu} onClose={closeMenu} />}
+
+      {panel === "link" && (
+        <Popover title="Link" pos={panelPos} onClose={() => setPanel(null)}>
+          <form onSubmit={applyLink} className="space-y-3">
+            <input
+              autoFocus
+              value={linkForm.url}
+              onChange={(e) => setLinkForm({ ...linkForm, url: e.target.value })}
+              placeholder="https://example.com"
+              className={inputClass}
+            />
+            <div className="flex items-center gap-2">
+              <button type="submit" className="px-3.5 py-2 rounded-lg bg-[#1A9EDB] text-white text-xs font-semibold hover:bg-[#1589c4]">
+                Apply link
+              </button>
+              {linkForm.inLink && (
+                <button type="button" onClick={removeLink} className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-semibold text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10">
+                  Remove link
+                </button>
+              )}
+            </div>
+            <p className="text-[11px] text-slate-400">Select some text first to turn it into a link.</p>
+          </form>
+        </Popover>
+      )}
+
+      {panel === "image" && (
+        <Popover title="Insert image" pos={panelPos} onClose={() => setPanel(null)}>
+          <form onSubmit={applyImage} className="space-y-3">
+            <button
+              type="button"
+              onClick={() => imageFileRef.current?.click()}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setImageOver(true);
+              }}
+              onDragLeave={() => setImageOver(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setImageOver(false);
+                uploadAndInsert(e.dataTransfer.files);
+              }}
+              className={cx(
+                "w-full flex flex-col items-center justify-center gap-1.5 h-28 rounded-lg border-2 border-dashed text-sm transition-colors",
+                imageOver
+                  ? "border-[#1A9EDB] bg-[#E8F4FC] dark:bg-[#1A9EDB]/15 text-[#1A9EDB]"
+                  : "border-slate-300 dark:border-white/20 text-slate-500 dark:text-slate-300 hover:border-[#1A9EDB] hover:text-[#1A9EDB]"
+              )}
+            >
+              <Upload className="h-5 w-5" />
+              Drop pictures here or click to choose
+            </button>
+            <input
+              ref={imageFileRef}
+              type="file"
+              multiple
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              className="hidden"
+              onChange={(e) => {
+                const files = [...e.target.files];
+                e.target.value = "";
+                const problem = files.map(validateImageFile).find(Boolean);
+                if (problem) flash("error", problem);
+                else uploadAndInsert(files);
+              }}
+            />
+            <input
+              value={imageForm.alt}
+              onChange={(e) => setImageForm({ ...imageForm, alt: e.target.value })}
+              placeholder="Describe the picture (helps accessibility and search)"
+              className={inputClass}
+            />
+            <details className="text-xs text-slate-400">
+              <summary className="cursor-pointer hover:text-[#1A9EDB]">Use an image link instead</summary>
+              <div className="flex gap-2 mt-2">
+                <input
+                  value={imageForm.url}
+                  onChange={(e) => setImageForm({ ...imageForm, url: e.target.value })}
+                  placeholder="https://example.com/photo.jpg"
+                  className={inputClass}
+                />
+                <button type="submit" className="px-3.5 py-2 rounded-lg bg-[#1A9EDB] text-white text-xs font-semibold hover:bg-[#1589c4]">
+                  Insert
+                </button>
+              </div>
+            </details>
+          </form>
+        </Popover>
+      )}
+
+      {panel === "alt" && (
+        <Popover title="Image description" pos={panelPos} onClose={() => setPanel(null)}>
+          <form onSubmit={applyAlt} className="space-y-3">
+            <input
+              autoFocus
+              value={altForm.alt}
+              onChange={(e) => setAltForm({ ...altForm, alt: e.target.value })}
+              placeholder="Describe the picture"
+              className={inputClass}
+            />
+            <button type="submit" className="px-3.5 py-2 rounded-lg bg-[#1A9EDB] text-white text-xs font-semibold hover:bg-[#1589c4]">
+              Save description
+            </button>
+          </form>
+        </Popover>
+      )}
     </div>
   );
 }

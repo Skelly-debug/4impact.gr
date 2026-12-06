@@ -4,7 +4,7 @@
 .article-body :is(p, h1, h2, h3, h4, h5, h6):has(> br:only-child:last-child),
 .article-body :is(p, h1, h2, h3, h4, h5, h6):empty { display: none; }
 
-.article-body { font-size: 1.1875rem; line-height: 1.85; }
+.article-body { font-size: 1.125rem; line-height: 1.8; }
 .article-body p { margin: 0 0 1.4em; }
 .article-body h2,
 .article-body h3 { line-height: 1.15; scroll-margin-top: 6rem; }

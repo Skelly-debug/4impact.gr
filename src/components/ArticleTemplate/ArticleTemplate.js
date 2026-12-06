@@ -116,9 +116,9 @@ export default function ArticleTemplate({
             <div className="hidden lg:block absolute -z-10 bottom-[8%] right-[calc(4vw+min(8vw,120px))] w-[min(17vw,240px)] aspect-square bg-brand-deep mix-blend-multiply opacity-90" />
           </>
         )}
-        <div className={`relative max-w-4xl mx-auto px-6 ${hasHero ? "pt-48 md:pt-64" : "pt-36 md:pt-44"} pb-12 md:pb-16`}>
+        <div className={`relative max-w-4xl mx-auto px-6 ${hasHero ? "pt-40 md:pt-52" : "pt-32 md:pt-36"} pb-10 md:pb-12`}>
           <div className="w-20 h-2 bg-brand mb-8" />
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight leading-[1.08] text-balance">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-[1.08] text-balance">
             {prettyTitle(articleData.title)}
           </h1>
           {articleData.tags?.length > 0 && (

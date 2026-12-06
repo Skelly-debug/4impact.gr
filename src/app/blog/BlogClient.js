@@ -226,7 +226,7 @@ function BlogClient() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {visible.map((article, index) => {
               const featured = index === 0 && !isFiltering;
               const summary = (
@@ -245,7 +245,7 @@ function BlogClient() {
                   {/* Image, or the brand squares when the article has none */}
                   <div
                     className={`relative overflow-hidden bg-ink flex-shrink-0 ${
-                      featured ? "h-56 md:h-72 lg:h-auto lg:w-[42%]" : "aspect-[16/10]"
+                      featured ? "h-44 md:h-52 lg:h-auto lg:w-[32%]" : "aspect-[16/9]"
                     }`}
                   >
                     {article.thumbnail ? (
@@ -262,18 +262,18 @@ function BlogClient() {
                     )}
                   </div>
 
-                  <div className={`flex flex-col flex-1 p-7 ${featured ? "md:p-10 lg:p-12 justify-center" : "md:p-8"}`}>
-                    <p className="text-xs font-bold uppercase tracking-widest text-brand-deep mb-4">
+                  <div className={`flex flex-col flex-1 p-6 ${featured ? "md:p-7 lg:p-8 justify-center" : "md:p-6"}`}>
+                    <p className="text-xs font-bold uppercase tracking-widest text-brand-deep mb-3">
                       {formatDate(article.publishedDate)}
                     </p>
                     <h2
                       className={`font-black tracking-tight text-ink leading-[1.12] mb-4 group-hover:text-brand-deep transition-colors ${
-                        featured ? "text-3xl md:text-4xl lg:text-5xl" : "text-2xl"
+                        featured ? "text-2xl md:text-3xl" : "text-xl"
                       }`}
                     >
                       {prettyTitle(article.title)}
                     </h2>
-                    <p className={`text-ink/70 leading-relaxed ${featured ? "text-lg md:text-xl line-clamp-4" : "line-clamp-3"}`}>
+                    <p className={`text-ink/70 leading-relaxed ${featured ? "text-base md:text-lg line-clamp-3" : "text-sm line-clamp-3"}`}>
                       {summary}
                     </p>
                     {article.tags?.length > 0 && (
