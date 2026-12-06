@@ -1,7 +1,7 @@
 import ArticleTemplate from "@/components/ArticleTemplate/ArticleTemplate";
 import { notFound } from "next/navigation";
 import { listArticles } from "@/lib/articles-db";
-import { SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/site";
+import { SITE_NAME, SITE_URL, DEFAULT_OG_IMAGE, absoluteUrl } from "@/lib/site";
 
 function plainText(html = "") {
   return String(html).replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
@@ -29,9 +29,9 @@ export async function generateMetadata({ params }) {
       publishedTime: article.publishedDate ? new Date(article.publishedDate).toISOString() : undefined,
       authors: article.author ? [article.author] : undefined,
       tags: article.tags?.length ? article.tags : undefined,
-      images: image ? [image] : undefined,
+      images: [image || DEFAULT_OG_IMAGE],
     },
-    twitter: { card: image ? "summary_large_image" : "summary", title: article.title, description },
+    twitter: { card: "summary_large_image", title: article.title, description, images: [image || DEFAULT_OG_IMAGE.url] },
   };
 }
 
