@@ -5,11 +5,13 @@ import Navbar from "@/components/NavBar/Navbar";
 import Link from "next/link";
 import Footer from "@/components/Footer/Footer";
 import ScrollIndicator from "@/components/ScrollIndicator/ScrollIndicator";
+import { useArticleTracker } from "@/hooks/useArticleTracking";
 
 function BlogClient() {
   const [showTitle, setShowTitle] = useState(false);
   const [articles, setArticles] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const { track } = useArticleTracker();
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -91,6 +93,8 @@ function BlogClient() {
               <Link
                 key={article.id}
                 href={`/articles/${article.id}`}
+                onClick={() => track(article.id, "click")}
+                onAuxClick={() => track(article.id, "click")}
                 className="block bg-white rounded-none border border-ink/10 border-l-8 border-l-ink hover:border-l-brand transition-all duration-300 overflow-hidden group"
               >
                 <div className="flex flex-col md:flex-row">
