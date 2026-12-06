@@ -1,4 +1,3 @@
-import type { MetadataRoute } from "next";
 import { sql } from "@vercel/postgres";
 
 const SITE_URL = "https://www.4impact.gr";
@@ -21,8 +20,8 @@ const STATIC_PATHS = [
   "/contact",
 ];
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const entries: MetadataRoute.Sitemap = STATIC_PATHS.map((path) => ({
+export default async function sitemap() {
+  const entries = STATIC_PATHS.map((path) => ({
     url: path === "/" ? SITE_URL : `${SITE_URL}${path}`,
   }));
 

@@ -1,10 +1,9 @@
-import type { MetadataRoute } from "next";
 
 const SITE_URL = "https://www.4impact.gr";
 const DISALLOW = ["/admin", "/auth", "/api"];
 const AI_CRAWLERS = ["GPTBot", "OAI-SearchBot", "ClaudeBot", "PerplexityBot", "Google-Extended"];
 
-export default function robots(): MetadataRoute.Robots {
+export default function robots() {
   return {
     rules: [
       { userAgent: "*", allow: "/", disallow: DISALLOW },
