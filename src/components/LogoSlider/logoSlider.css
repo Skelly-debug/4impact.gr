@@ -1,4 +1,4 @@
-/* Partner logos: an endless marquee that pauses on hover, with soft faded
+/* Partner logos (shown in their own brand colors): an endless marquee that pauses on hover, with soft faded
    edges. Few logos are shown as a static, centred grid instead. */
 
 .partner-marquee {
@@ -48,9 +48,7 @@
   max-width: 100%;
   max-height: 4.5rem;
   object-fit: contain;
-  filter: grayscale(1);
-  opacity: .7;
-  transition: filter .3s ease, opacity .3s ease, transform .3s ease;
+  transition: transform .3s ease;
 }
 .partner-tile::after {          /* brand bar that slides in under the logo */
   content: "";
@@ -69,7 +67,7 @@ a.partner-tile:focus-visible {
   box-shadow: 8px 8px 0 0 var(--brand);
 }
 a.partner-tile:hover img,
-a.partner-tile:focus-visible img { filter: none; opacity: 1; transform: scale(1.05); }
+a.partner-tile:focus-visible img { transform: scale(1.05); }
 a.partner-tile:hover::after,
 a.partner-tile:focus-visible::after { transform: scaleX(1); }
 
