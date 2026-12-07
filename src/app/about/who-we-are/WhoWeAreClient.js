@@ -82,38 +82,31 @@ export default function WhoWeArePage({ partners = [] }) {
       </div>
 
       {/* Values */}
-      <div className="relative bg-ink py-24 md:py-32 overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
-          <div
-            className="absolute inset-0"
-            style={{
-              backgroundImage: "radial-gradient(circle at 2px 2px, white 1px, transparent 0)",
-              backgroundSize: "32px 32px",
-            }}
-          ></div>
-        </div>
-
-        <div className="wrap relative z-10">
-          <h2 className="section-title on-dark mb-16">Οι Αξίες μας</h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-            {VALUES.map(({ title, Icon }, index) => (
-              <AnimatedElement key={title} animation="fade-up" delay={(index % 3) * 150}>
-                <TiltCard className="group bg-ink-soft border border-white/10 hover:border-brand p-8 md:p-10 min-h-[220px] flex flex-col justify-between">
-                  <div className="flex items-start justify-between">
-                    <div className="tilt-icon w-14 h-14 flex items-center justify-center bg-brand text-ink">
-                      <Icon size={28} strokeWidth={2.25} aria-hidden="true" />
+      <div className="bg-brand-tint py-20 md:py-28">
+        <div className="wrap">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-10 lg:gap-20">
+            <div className="lg:sticky lg:top-28 self-start">
+              <h2 className="section-title">Οι Αξίες μας</h2>
+            </div>
+            <ul className="border-t-2 border-ink/80">
+              {VALUES.map(({ title, Icon }, index) => (
+                <li key={title} className="border-b border-ink/20">
+                  <AnimatedElement animation="fade-up" delay={index * 80}>
+                    <div className="group flex items-center gap-5 md:gap-8 py-6 md:py-8 transition-all duration-300 hover:pl-3 md:hover:pl-5">
+                      <span className="w-10 md:w-14 text-lg md:text-xl font-black text-brand-deep tabular-nums">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <h3 className="flex-1 text-2xl md:text-4xl font-black tracking-tight text-ink leading-tight">
+                        {title}
+                      </h3>
+                      <span className="flex w-12 h-12 md:w-14 md:h-14 shrink-0 items-center justify-center bg-brand text-ink rounded-full transition-transform duration-300 group-hover:scale-110">
+                        <Icon size={26} strokeWidth={2.25} aria-hidden="true" />
+                      </span>
                     </div>
-                    <span className="text-5xl font-black text-white/10 group-hover:text-brand/40 transition-colors tabular-nums">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                  </div>
-                  <h3 className="tilt-title text-2xl md:text-3xl font-black tracking-tight text-white mt-10 leading-tight">
-                    {title}
-                  </h3>
-                </TiltCard>
-              </AnimatedElement>
-            ))}
+                  </AnimatedElement>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </div>
